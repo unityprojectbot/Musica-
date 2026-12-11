@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070a10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Music Hub" />
+  <title>Music Hub</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #070a10;
+      --surface: rgba(16, 23, 38, 0.94);
+      --surface-solid: #101726;
+      --surface-2: #182236;
+      --primary: #1db954;
+      --primary-glow: rgba(29, 185, 84, 0.28);
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(29, 185, 84, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 85% 10%, rgba(56, 189, 248, 0.10) 0%, transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    body {
+      padding-bottom: 196px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(7, 10, 16, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 900;
+      font-size: 1.04rem;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 14px var(--primary);
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      align-items: center;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 5px 4px 14px;
+      gap: 6px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    .search-box input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.98rem;
+      outline: none;
+    }
+
+    .search-box input::placeholder {
+      color: var(--muted);
+    }
+
+    .clear-search-btn {
+      display: none;
+      background: rgba(148, 163, 184, 0.14);
+      border: none;
+      color: var(--text);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 0.78rem;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clear-search-btn.visible {
+      display: inline-flex;
+    }
+
+    .search-box button.submit-search {
+      background: linear-gradient(135deg, var(--primary) 0%, #16a34a 100%);
+      color: #031107;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .search-box button.submit-search:hover {
+      filter: brightness(1.06);
+    }
+
+    .search-box button.submit-search:active {
+      transform: scale(0.97);
+    }
+
+    .install-btn {
+      display: none;
+      background: linear-gradient(135deg, var(--primary) 0%, #15803d 100%);
+      color: #031107;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 15px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 18px var(--primary-glow);
+    }
+
+    .install-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 18px auto 0;
+      padding: 0 16px;
+    }
+
+    .quick-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .chip {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: rgba(29, 185, 84, 0.09);
+    }
+
+    .artist-profile {
+      display: none;
+      background: linear-gradient(135deg, rgba(23, 35, 58, 0.96) 0%, rgba(12, 19, 32, 0.98) 100%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      margin-bottom: 22px;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.4);
+    }
+
+    .artist-profile.visible {
+      display: flex;
+    }
+
+    .artist-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .artist-avatar {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--surface-2);
+      border: 2px solid var(--primary);
+      flex-shrink: 0;
+      box-shadow: 0 0 24px var(--primary-glow);
+    }
+
+    .artist-badge {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--primary);
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+
+    .artist-title {
+      font-size: clamp(1.25rem, 3vw, 1.75rem);
+      font-weight: 900;
+      letter-spacing: -0.3px;
+    }
+
+    .artist-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .artist-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-artist-all {
+      background: var(--primary);
+      color: #031107;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .btn-play-all {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .section-label {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-label span {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .song-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    }
+
+    .song-row:hover {
+      background: var(--surface-2);
+      transform: translateY(-1px);
+    }
+
+    .song-row.playing {
+      border-color: var(--primary);
+      background: rgba(29, 185, 84, 0.13);
+      box-shadow: 0 0 0 1px rgba(29, 185, 84, 0.25);
+    }
+
+    .song-idx {
+      width: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .song-row.playing .song-idx {
+      color: var(--primary);
+    }
+
+    .song-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 11px;
+      object-fit: cover;
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    .song-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .song-name {
+      font-weight: 700;
+      font-size: 0.96rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .song-artist-link {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+      display: inline-block;
+      cursor: pointer;
+    }
+
+    .song-artist-link:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    .duration-pill {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--primary);
+      white-space: nowrap;
+      border: 1px solid rgba(29, 185, 84, 0.22);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 20px;
+      line-height: 1.65;
+    }
+
+    .player {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10, 15, 25, 0.97);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px 14px;
+      z-index: 90;
+      box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .player-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .now-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1.2;
+    }
+
+    .now-left img {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    .now-text {
+      min-width: 0;
+    }
+
+    .now-controls {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .ctrl {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s;
+    }
+
+    .ctrl:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .ctrl.active {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: rgba(29, 185, 84, 0.15);
+    }
+
+    .play-main {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary);
+      color: #031107;
+      font-weight: 900;
+      font-size: 0.96rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px var(--primary-glow);
+      transition: transform 0.12s;
+    }
+
+    .play-main:active {
+      transform: scale(0.95);
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seek-row input[type="range"] {
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    @media (max-width: 640px) {
+      header {
+        padding: 10px 12px;
+      }
+      .search-box button.submit-search {
+        padding: 8px 14px;
+        font-size: 0.84rem;
+      }
+      .duration-pill {
+        display: none;
+      }
+      .ctrl {
+        width: 33px;
+        height: 33px;
+        font-size: 0.86rem;
+      }
+      .play-main {
+        width: 40px;
+        height: 40px;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand-tag">
+      <span class="brand-dot"></span>
+      <span>Music Hub</span>
+    </div>
+    <form class="search-box" id="searchForm">
+      <input type="text" id="searchInput" placeholder="Cerca artista o brano..." required />
+      <button type="button" class="clear-search-btn" id="clearBtn" title="Svuota ricerca">✕</button>
+      <button type="submit" class="submit-search">Cerca</button>
+    </form>
+    <button class="install-btn" id="installAppBtn" type="button">Installa</button>
+  </div>
+</header>
+
+<main>
+  <div class="quick-chips">
+    <button class="chip" type="button" data-q="Ultimo">Ultimo</button>
+    <button class="chip" type="button" data-q="Shiva">Shiva</button>
+    <button class="chip" type="button" data-q="Pianeti">Pianeti</button>
+    <button class="chip" type="button" data-q="Non sai nemmeno come">Non sai nemmeno come</button>
+  </div>
+
+  <div class="artist-profile" id="artistProfile">
+    <div class="artist-left">
+      <img class="artist-avatar" id="artistAvatar" src="" alt="Artista" />
+      <div>
+        <div class="artist-badge">Profilo Selezionato</div>
+        <div class="artist-title" id="artistName"></div>
+        <div class="artist-sub" id="artistSub"></div>
+      </div>
+    </div>
+    <div class="artist-actions">
+      <button class="btn-artist-all" id="loadAllArtistBtn" type="button">Tutte le tracce</button>
+      <button class="btn-play-all" id="playFirstBtn" type="button">Avvia lista</button>
+    </div>
+  </div>
+
+  <div id="contentArea">
+    <div class="empty-box">
+      Cerca un artista o un brano oppure tocca un suggerimento qui sopra.
+    </div>
+  </div>
+</main>
+
+<div class="player">
+  <div class="player-inner">
+    <div class="player-top">
+      <div class="now-left">
+        <img id="nowImg" src="" alt="" style="opacity:0;" />
+        <div class="now-text">
+          <div class="song-name" id="nowTitle">Nessun brano attivo</div>
+          <div class="song-artist-link" id="nowArtist">Scegli una traccia per iniziare</div>
+        </div>
+      </div>
+
+      <div class="now-controls">
+        <button class="ctrl" id="loopBtn" type="button" title="Ripeti traccia">🔁</button>
+        <button class="ctrl" id="prevBtn" type="button" title="Traccia precedente">⏮</button>
+        <button class="play-main" id="playBtn" type="button" title="Pausa / Riprendi">▶</button>
+        <button class="ctrl" id="nextBtn" type="button" title="Traccia successiva">⏭</button>
+        <button class="ctrl" id="stopBlockBtn" type="button" title="Stop">⏹</button>
+      </div>
+    </div>
+
+    <div class="seek-row">
+      <span id="curTime">0:00</span>
+      <input type="range" id="seekBar" min="0" max="100" value="0" />
+      <span id="totTime">0:00</span>
+    </div>
+  </div>
+</div>
+
+<audio id="audioPlayer" preload="metadata" playsinline></audio>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  let deferredInstallPrompt = null;
+  const installAppBtn = document.getElementById("installAppBtn");
+
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    installAppBtn.classList.add("visible");
+  });
+
+  installAppBtn.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice.catch(() => {});
+    deferredInstallPrompt = null;
+    installAppBtn.classList.remove("visible");
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    installAppBtn.classList.remove("visible");
+  });
+
+  const audio = document.getElementById("audioPlayer");
+  const searchForm = document.getElementById("searchForm");
+  const searchInput = document.getElementById("searchInput");
+  const clearBtn = document.getElementById("clearBtn");
+  const contentArea = document.getElementById("contentArea");
+
+  const artistProfile = document.getElementById("artistProfile");
+  const artistAvatar = document.getElementById("artistAvatar");
+  const artistNameEl = document.getElementById("artistName");
+  const artistSubEl = document.getElementById("artistSub");
+  const loadAllArtistBtn = document.getElementById("loadAllArtistBtn");
+  const playFirstBtn = document.getElementById("playFirstBtn");
+
+  const nowImg = document.getElementById("nowImg");
+  const nowTitle = document.getElementById("nowTitle");
+  const nowArtist = document.getElementById("nowArtist");
+  const loopBtn = document.getElementById("loopBtn");
+  const playBtn = document.getElementById("playBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const stopBlockBtn = document.getElementById("stopBlockBtn");
+  const seekBar = document.getElementById("seekBar");
+  const curTime = document.getElementById("curTime");
+  const totTime = document.getElementById("totTime");
+
+  let playlist = [];
+  let currentIndex = -1;
+  let currentDetectedArtist = "";
+  let isSeeking = false;
+  let isLooping = false;
+
+  const PIPED_INSTANCES = [
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi.privacydev.net",
+    "https://api.piped.private.coffee",
+    "https://pipedapi.adminforge.de",
+    "https://pipedapi.drgns.space"
+  ];
+
+  const INVIDIOUS_INSTANCES = [
+    "https://inv.nadeko.net",
+    "https://invidious.nerdvpn.de",
+    "https://yt.artemislena.eu",
+    "https://invidious.fdn.fr"
+  ];
+
+  const DIRECT_ARTISTS = {
+    "ultimo": "Ultimo",
+    "l ultimo": "Ultimo",
+    "l'ultimo": "Ultimo",
+    "shiva": "Shiva"
+  };
+
+  function toggleClearBtn() {
+    if (searchInput.value.trim().length > 0) {
+      clearBtn.classList.add("visible");
+    } else {
+      clearBtn.classList.remove("visible");
+    }
+  }
+
+  searchInput.addEventListener("input", toggleClearBtn);
+  clearBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    toggleClearBtn();
+    searchInput.focus();
+  });
+
+  function fmt(sec) {
+    if (!isFinite(sec) || sec < 0) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
+  }
+
+  function syncMediaSession(item) {
+    if (!("mediaSession" in navigator) || !item) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: item.title,
+        artist: item.artist,
+        album: "Music Hub",
+        artwork: item.cover
+          ? [
+              { src: item.cover, sizes: "192x192", type: "image/jpeg" },
+              { src: item.cover, sizes: "512x512", type: "image/jpeg" }
+            ]
+          : []
+      });
+
+      navigator.mediaSession.setActionHandler("previoustrack", () => {
+        if (playlist.length) playTrack((currentIndex - 1 + playlist.length) % playlist.length);
+      });
+      navigator.mediaSession.setActionHandler("nexttrack", () => {
+        if (playlist.length) playTrack((currentIndex + 1) % playlist.length);
+      });
+      navigator.mediaSession.setActionHandler("play", () => {
+        if (audio.src) {
+          audio.play().catch(() => {});
+        } else if (playlist.length) {
+          playTrack(currentIndex >= 0 ? currentIndex : 0);
+        }
+      });
+      navigator.mediaSession.setActionHandler("pause", () => {
+        audio.pause();
+      });
+      navigator.mediaSession.setActionHandler("stop", () => {
+        stopPlayback();
+      });
+    } catch (_) {}
+  }
+
+  async function fetchJson(url, ms = 3200) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } catch (e) {
+      clearTimeout(t);
+      throw e;
+    }
+  }
+
+  function extractYtId(urlOrId) {
+    if (!urlOrId) return "";
+    if (/^[a-zA-Z0-9_-]{11}$/.test(urlOrId)) return urlOrId;
+    const m = String(urlOrId).match(/(?:v=|\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : "";
+  }
+
+  async function findFullStreamUrl(videoId) {
+    if (!videoId) return "";
+    for (const base of PIPED_INSTANCES) {
+      try {
+        const data = await fetchJson(`${base}/streams/${videoId}`, 2400);
+        const streams = Array.isArray(data.audioStreams) ? data.audioStreams : [];
+        const usable = streams
+          .filter(s => s && s.url)
+          .sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0));
+        if (usable[0]?.url) return usable[0].url;
+      } catch (_) {}
+    }
+    for (const inv of INVIDIOUS_INSTANCES) {
+      try {
+        const data = await fetchJson(`${inv}/api/v1/videos/${videoId}`, 2400);
+        const formats = Array.isArray(data.adaptiveFormats) ? data.adaptiveFormats : [];
+        const audioOnly = formats
+          .filter(fmt => fmt && fmt.url && String(fmt.type || fmt.mimeType || "").startsWith("audio/"))
+          .sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0));
+        if (audioOnly[0]?.url) return audioOnly[0].url;
+      } catch (_) {}
+    }
+    return "";
+  }
+
+  async function searchPipedTracks(searchQuery, artistName, filterQuery) {
+    const qLow = (filterQuery || "").toLowerCase();
+    for (const base of PIPED_INSTANCES) {
+      try {
+        const data = await fetchJson(
+          `${base}/search?q=${encodeURIComponent(searchQuery)}&filter=music_songs`,
+          2400
+        );
+        const list = Array.isArray(data) ? data : (data.items || []);
+        const mapped = list
+          .map(it => {
+            const vid = extractYtId(it.url || it.videoId || "");
+            if (!vid) return null;
+            return {
+              videoId: vid,
+              title: it.title || "Brano",
+              artist: it.uploaderName || it.author || artistName,
+              duration: Number(it.duration) || 180,
+              previewUrl: "",
+              cover: it.thumbnail || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
+            };
+          })
+          .filter(Boolean)
+          .filter(it => {
+            if (!qLow) return true;
+            return it.title.toLowerCase().includes(qLow) || it.artist.toLowerCase().includes(qLow);
+          });
+        if (mapped.length) return mapped;
+      } catch (_) {}
+    }
+    return [];
+  }
+
+  function mapItunesTracks(list, fallbackArtist, filterQuery) {
+    const qLow = (filterQuery || "").toLowerCase();
+    return (list || [])
+      .filter(it => it.trackId && it.trackName)
+      .map(it => {
+        const cover = it.artworkUrl100
+          ? it.artworkUrl100.replace("100x100bb", "400x400bb")
+          : "";
+        return {
+          videoId: "",
+          title: it.trackName,
+          artist: it.artistName || fallbackArtist,
+          duration: Math.floor((Number(it.trackTimeMillis) || 30000) / 1000),
+          previewUrl: it.previewUrl || "",
+          cover
+        };
+      })
+      .filter(it => {
+        if (!qLow) return true;
+        return (
+          it.title.toLowerCase().includes(qLow) ||
+          it.artist.toLowerCase().includes(qLow)
+        );
+      });
+  }
+
+  async function searchItunesCatalog(query, artistName, filterQuery) {
+    const urls = [
+      `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=35&country=IT`,
+      `https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=song&attribute=artistTerm&limit=35&country=IT`
+    ];
+    let combined = [];
+    for (const u of urls) {
+      try {
+        const data = await fetchJson(u, 3500);
+        combined = combined.concat(mapItunesTracks(data.results, artistName, filterQuery));
+      } catch (_) {}
+    }
+    return combined;
+  }
+
+  async function resolveArtistOrSong(query, forceArtist) {
+    const qClean = query.trim();
+    const qLow = qClean.toLowerCase();
+
+    if (forceArtist || DIRECT_ARTISTS[qLow]) {
+      const name = DIRECT_ARTISTS[qLow] || qClean;
+      let avatar = "";
+      try {
+        const s = await fetchJson(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(name)}&entity=song&attribute=artistTerm&limit=1&country=IT`
+        );
+        avatar = s.results?.[0]?.artworkUrl100
+          ? s.results[0].artworkUrl100.replace("100x100bb", "400x400bb")
+          : "";
+      } catch (_) {}
+      return { mode: "artist", artistName: name, artistImage: avatar };
+    }
+
+    try {
+      const aRes = await fetchJson(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(qClean)}&entity=musicArtist&attribute=artistTerm&limit=5&country=IT`
+      );
+      const exactArt = (aRes.results || []).find(
+        a => (a.artistName || "").toLowerCase() === qLow
+      );
+      if (exactArt) {
+        const s = await fetchJson(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(exactArt.artistName)}&entity=song&attribute=artistTerm&limit=1&country=IT`
+        );
+        const avatar = s.results?.[0]?.artworkUrl100
+          ? s.results[0].artworkUrl100.replace("100x100bb", "400x400bb")
+          : "";
+        return { mode: "artist", artistName: exactArt.artistName, artistImage: avatar };
+      }
+
+      const sRes = await fetchJson(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(qClean)}&entity=song&limit=5&country=IT`
+      );
+      const first = sRes.results?.[0];
+      return {
+        mode: "song",
+        artistName: first?.artistName || qClean,
+        artistImage: first?.artworkUrl100
+          ? first.artworkUrl100.replace("100x100bb", "400x400bb")
+          : ""
+      };
+    } catch (_) {
+      return { mode: "artist", artistName: qClean, artistImage: "" };
+    }
+  }
+
+  function dedup(list) {
+    const seen = new Set();
+    return list.filter(x => {
+      const k = `${x.title.toLowerCase()}__${x.artist.toLowerCase()}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  async function runSearch(rawQuery, forceArtist = false) {
+    const query = rawQuery.trim();
+    if (!query) return;
+
+    searchInput.value = query;
+    toggleClearBtn();
+    artistProfile.classList.remove("visible");
+    contentArea.innerHTML = `<div class="empty-box">Ricerca in corso per "<strong>${query}</strong>"...</div>`;
+
+    const target = await resolveArtistOrSong(query, forceArtist);
+    currentDetectedArtist = target.artistName;
+
+    const [pipedTracks, itunesTracks] = await Promise.all([
+      searchPipedTracks(
+        target.mode === "artist" ? `${target.artistName} audio` : `${query} ${target.artistName}`,
+        target.artistName,
+        target.mode === "song" ? query : ""
+      ),
+      searchItunesCatalog(query, target.artistName, target.mode === "song" ? query : "")
+    ]);
+
+    const results = dedup([...pipedTracks, ...itunesTracks]);
+
+    if (!results.length) {
+      playlist = [];
+      contentArea.innerHTML = `
+        <div class="empty-box">
+          Nessun brano trovato per <strong>${query}</strong>. Prova con un altro artista o titolo.
+        </div>`;
+      return;
+    }
+
+    const avatar = target.artistImage || results[0]?.cover || "";
+    artistNameEl.textContent = target.artistName;
+    artistSubEl.textContent = `${results.length} tracce disponibili`;
+    if (avatar) {
+      artistAvatar.src = avatar;
+      artistAvatar.style.opacity = "1";
+    } else {
+      artistAvatar.style.opacity = "0";
+    }
+    artistProfile.classList.add("visible");
+
+    playlist = results;
+    renderSongs(
+      target.mode === "artist"
+        ? `Brani di ${target.artistName}`
+        : `Risultati per "${query}"`
+    );
+  }
+
+  function renderSongs(heading) {
+    const wrap = document.createElement("div");
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "section-label";
+    titleEl.innerHTML = `${heading} <span>${playlist.length} brani</span>`;
+    wrap.appendChild(titleEl);
+
+    const listEl = document.createElement("div");
+    listEl.className = "song-list";
+
+    playlist.forEach((track, idx) => {
+      const row = document.createElement("div");
+      row.className = "song-row" + (idx === currentIndex ? " playing" : "");
+
+      row.innerHTML = `
+        <div class="song-idx">${idx === currentIndex ? "♪" : idx + 1}</div>
+        ${track.cover ? `<img class="song-thumb" src="${track.cover}" alt="${track.title}" />` : `<div class="song-thumb"></div>`}
+        <div class="song-details">
+          <div class="song-name">${track.title}</div>
+          <div class="song-artist-link">${track.artist}</div>
+        </div>
+        <div class="duration-pill">${fmt(track.duration)}</div>
+      `;
+
+      row.querySelector(".song-artist-link").addEventListener("click", e => {
+        e.stopPropagation();
+        runSearch(track.artist, true);
+      });
+
+      row.addEventListener("click", () => playTrack(idx));
+      listEl.appendChild(row);
+    });
+
+    wrap.appendChild(listEl);
+    contentArea.innerHTML = "";
+    contentArea.appendChild(wrap);
+  }
+
+  function stopPlayback() {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    playBtn.textContent = "▶";
+    curTime.textContent = "0:00";
+    totTime.textContent = "0:00";
+    seekBar.value = 0;
+  }
+
+  async function playTrack(idx) {
+    if (idx < 0 || idx >= playlist.length) return;
+    currentIndex = idx;
+    const item = playlist[idx];
+
+    nowTitle.textContent = item.title;
+    nowArtist.textContent = item.artist;
+    if (item.cover) {
+      nowImg.src = item.cover;
+      nowImg.style.opacity = "1";
+    } else {
+      nowImg.style.opacity = "0";
+    }
+
+    const heading = document.querySelector(".section-label")?.childNodes[0]?.textContent?.trim() || "Brani";
+    renderSongs(heading);
+
+    let srcUrl = item.previewUrl || "";
+    if (item.videoId) {
+      const fullUrl = await findFullStreamUrl(item.videoId);
+      if (fullUrl) {
+        srcUrl = fullUrl;
+      }
+    }
+
+    // Se non abbiamo trovato uno stream diretto ma abbiamo un titolo/artista, proviamo a recuperare una preview iTunes al volo
+    if (!srcUrl && item.title) {
+      try {
+        const q = `${item.title} ${item.artist || ""}`.trim();
+        const s = await fetchJson(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=3&country=IT`,
+          2500
+        );
+        const match = (s.results || []).find(r => r.previewUrl);
+        if (match?.previewUrl) {
+          item.previewUrl = match.previewUrl;
+          srcUrl = match.previewUrl;
+        }
+      } catch (_) {}
+    }
+
+    if (srcUrl) {
+      audio.dataset.fallbackUrl = item.previewUrl && item.previewUrl !== srcUrl ? item.previewUrl : "";
+      audio.src = srcUrl;
+      audio.loop = isLooping;
+      audio.play().then(() => {
+        playBtn.textContent = "⏸";
+      }).catch(() => {
+        if (audio.dataset.fallbackUrl) {
+          const fb = audio.dataset.fallbackUrl;
+          audio.dataset.fallbackUrl = "";
+          audio.src = fb;
+          audio.play().then(() => {
+            playBtn.textContent = "⏸";
+          }).catch(() => {
+            playBtn.textContent = "▶";
+          });
+        } else {
+          playBtn.textContent = "▶";
+        }
+      });
+    } else {
+      stopPlayback();
+      nowArtist.textContent = `${item.artist} — riproduzione non disponibile per questa traccia`;
+    }
+
+    syncMediaSession(item);
+  }
+
+  audio.addEventListener("timeupdate", () => {
+    if (isSeeking) return;
+    const cur = audio.currentTime || 0;
+    const dur = audio.duration || 0;
+    curTime.textContent = fmt(cur);
+    if (dur > 0) {
+      totTime.textContent = fmt(dur);
+      seekBar.value = Math.min(100, (cur / dur) * 100);
+    }
+  });
+
+  audio.addEventListener("error", () => {
+    if (!audio.src || audio.getAttribute("src") === "") return;
+    if (audio.dataset.fallbackUrl) {
+      const fb = audio.dataset.fallbackUrl;
+      audio.dataset.fallbackUrl = "";
+      audio.src = fb;
+      audio.play().catch(() => {});
+    }
+  });
+
+  audio.addEventListener("ended", () => {
+    if (isLooping && audio.src) {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+      return;
+    }
+    if (playlist.length) {
+      playTrack((currentIndex + 1) % playlist.length);
+    }
+  });
+
+  audio.addEventListener("play", () => {
+    playBtn.textContent = "⏸";
+  });
+
+  audio.addEventListener("pause", () => {
+    playBtn.textContent = "▶";
+  });
+
+  seekBar.addEventListener("input", () => {
+    isSeeking = true;
+    const dur = audio.duration || 0;
+    if (dur > 0) {
+      const targetSec = (Number(seekBar.value) / 100) * dur;
+      curTime.textContent = fmt(targetSec);
+    }
+  });
+
+  seekBar.addEventListener("change", () => {
+    const dur = audio.duration || 0;
+    if (dur > 0) {
+      audio.currentTime = (Number(seekBar.value) / 100) * dur;
+    }
+    isSeeking = false;
+  });
+
+  loopBtn.addEventListener("click", () => {
+    isLooping = !isLooping;
+    audio.loop = isLooping;
+    loopBtn.classList.toggle("active", isLooping);
+  });
+
+  playBtn.addEventListener("click", () => {
+    if (!playlist.length) return;
+    if (currentIndex < 0) {
+      playTrack(0);
+      return;
+    }
+    if (audio.paused && audio.src) {
+      audio.play().catch(() => {});
+    } else if (!audio.paused) {
+      audio.pause();
+    } else {
+      playTrack(currentIndex);
+    }
+  });
+
+  prevBtn.addEventListener("click", () => {
+    if (!playlist.length) return;
+    playTrack((currentIndex - 1 + playlist.length) % playlist.length);
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (!playlist.length) return;
+    playTrack((currentIndex + 1) % playlist.length);
+  });
+
+  stopBlockBtn.addEventListener("click", stopPlayback);
+
+  loadAllArtistBtn.addEventListener("click", () => {
+    if (currentDetectedArtist) {
+      runSearch(currentDetectedArtist, true);
+    }
+  });
+
+  playFirstBtn.addEventListener("click", () => {
+    if (playlist.length) playTrack(0);
+  });
+
+  nowArtist.addEventListener("click", () => {
+    if (currentIndex >= 0 && playlist[currentIndex]?.artist) {
+      runSearch(playlist[currentIndex].artist, true);
+    }
+  });
+
+  document.querySelectorAll(".chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const q = btn.getAttribute("data-q");
+      if (q) runSearch(q, q === "Ultimo" || q === "Shiva");
+    });
+  });
+
+  searchForm.addEventListener("submit", e => {
+    e.preventDefault();
+    runSearch(searchInput.value, false);
+  });
+</script>
+</body>
+</html>
