@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Hub — Artisti & Brani Completi</title>
+  <style>
+    :root {
+      --bg: #090c12;
+      --surface: #121824;
+      --surface-2: #192233;
+      --primary: #1db954;
+      --primary-hover: #22d361;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #243044;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 120px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 12, 18, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .search-box {
+      flex: 1;
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 6px 4px 16px;
+    }
+
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .search-box button {
+      background: var(--primary);
+      color: #041108;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .search-box button:hover {
+      background: var(--primary-hover);
+    }
+
+    .key-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .key-btn.configured {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 22px auto;
+      padding: 0 20px;
+    }
+
+    .artist-profile {
+      display: none;
+      background: linear-gradient(135deg, #162033 0%, #101622 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 22px;
+      gap: 18px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .artist-profile.visible {
+      display: flex;
+    }
+
+    .artist-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .artist-avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--surface-2);
+      border: 2px solid var(--primary);
+    }
+
+    .artist-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--primary);
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+    }
+
+    .artist-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .artist-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .artist-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-artist-all {
+      background: var(--primary);
+      color: #041108;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn-artist-all:hover {
+      background: var(--primary-hover);
+    }
+
+    .yt-player-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 22px;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .yt-player-box.visible {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .yt-player-box iframe {
+      width: 300px;
+      aspect-ratio: 16 / 9;
+      border: 0;
+      border-radius: 10px;
+      background: #000;
+    }
+
+    .yt-meta {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .section-label {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-label span {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .song-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .song-row:hover {
+      background: var(--surface-2);
+    }
+
+    .song-row.playing {
+      border-color: var(--primary);
+      background: #142220;
+    }
+
+    .song-idx {
+      width: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .song-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    .song-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .song-name {
+      font-weight: 700;
+      font-size: 0.96rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .song-artist-link {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 2px;
+      display: inline-block;
+      cursor: pointer;
+    }
+
+    .song-artist-link:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+
+    .duration-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 44px 18px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      line-height: 1.55;
+    }
+
+    .player {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #0d121c;
+      border-top: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 80;
+    }
+
+    .now-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .now-left img {
+      width: 48px;
+      height: 48px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--surface-2);
+    }
+
+    .now-text {
+      min-width: 0;
+    }
+
+    .now-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ctrl {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    .play-main {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--text);
+      color: #090c12;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .seek-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 340px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .seek-box input {
+      flex: 1;
+      accent-color: var(--primary);
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-bg.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .modal h3 {
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .modal input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .modal-btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn-cancel {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background: var(--primary);
+      color: #041108;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    @media (max-width: 720px) {
+      .seek-box {
+        display: none;
+      }
+      .yt-player-box iframe {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <form class="search-box" id="searchForm">
+      <input type="text" id="searchInput" placeholder="Cerca artista (es. Ultimo) o titolo canzone..." required />
+      <button type="submit">Cerca</button>
+    </form>
+    <button class="key-btn" id="openKeyBtn" type="button">YouTube API Key</button>
+  </div>
+</header>
+
+<main>
+  <!-- Profilo Artista -->
+  <div class="artist-profile" id="artistProfile">
+    <div class="artist-left">
+      <img class="artist-avatar" id="artistAvatar" src="" alt="Artista" />
+      <div>
+        <div class="artist-badge">Profilo Artista</div>
+        <div class="artist-title" id="artistName"></div>
+        <div class="artist-sub" id="artistSub"></div>
+      </div>
+    </div>
+    <div class="artist-actions">
+      <button class="btn-artist-all" id="loadAllArtistBtn" type="button">Vedi tutta la musica di questo artista</button>
+    </div>
+  </div>
+
+  <!-- Player YouTube Brano Completo -->
+  <div class="yt-player-box" id="ytBox">
+    <iframe id="ytFrame" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    <div class="yt-meta">
+      <div class="song-name" id="ytTitle"></div>
+      <div class="song-artist-link" id="ytArtistBtn"></div>
+      <div style="font-size:0.78rem; color:var(--muted); margin-top:6px;">Riproduzione brano completo</div>
+    </div>
+    <button class="btn-cancel" id="closeYtBtn" type="button">Chiudi</button>
+  </div>
+
+  <div id="contentArea">
+    <div class="empty-box">
+      Cerca un cantante (es. <strong>Ultimo</strong>) oppure il titolo di una canzone.<br/>
+      Inserisci la tua <strong>YouTube API Key</strong> in alto a destra per avere tutta la discografia completa e i brani interi di qualsiasi artista.
+    </div>
+  </div>
+</main>
+
+<div class="player">
+  <div class="now-left">
+    <img id="nowImg" src="" alt="" style="opacity:0;" />
+    <div class="now-text">
+      <div class="song-name" id="nowTitle">Nessun brano in riproduzione</div>
+      <div class="song-artist-link" id="nowArtist">Seleziona una canzone</div>
+    </div>
+  </div>
+
+  <div class="seek-box">
+    <span id="curTime">0:00</span>
+    <input type="range" id="seekBar" min="0" max="100" value="0" />
+    <span id="totTime">0:00</span>
+  </div>
+
+  <div class="now-controls">
+    <button class="ctrl" id="prevBtn" type="button" title="Precedente">⏮</button>
+    <button class="play-main" id="playBtn" type="button" title="Play/Pausa">▶</button>
+    <button class="ctrl" id="nextBtn" type="button" title="Successivo">⏭</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="keyModal">
+  <div class="modal">
+    <h3>YouTube Data API v3 Key</h3>
+    <p>
+      Per trovare artisti italiani e internazionali (es. <strong>Ultimo</strong>) e ascoltare <strong>tutta la canzone intera</strong> (non 30 secondi), incolla qui la tua YouTube API Key gratuita di Google Cloud.
+    </p>
+    <input type="text" id="ytKeyInput" placeholder="Incolla qui la chiave AIzaSy..." />
+    <div class="modal-btns">
+      <button class="btn-cancel" id="closeKeyBtn" type="button">Annulla</button>
+      <button class="btn-save" id="saveKeyBtn" type="button">Salva Chiave</button>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+  const audio = document.getElementById("audio");
+  const searchForm = document.getElementById("searchForm");
+  const searchInput = document.getElementById("searchInput");
+  const contentArea = document.getElementById("contentArea");
+
+  const artistProfile = document.getElementById("artistProfile");
+  const artistAvatar = document.getElementById("artistAvatar");
+  const artistNameEl = document.getElementById("artistName");
+  const artistSubEl = document.getElementById("artistSub");
+  const loadAllArtistBtn = document.getElementById("loadAllArtistBtn");
+
+  const ytBox = document.getElementById("ytBox");
+  const ytFrame = document.getElementById("ytFrame");
+  const ytTitle = document.getElementById("ytTitle");
+  const ytArtistBtn = document.getElementById("ytArtistBtn");
+  const closeYtBtn = document.getElementById("closeYtBtn");
+
+  const nowImg = document.getElementById("nowImg");
+  const nowTitle = document.getElementById("nowTitle");
+  const nowArtist = document.getElementById("nowArtist");
+  const playBtn = document.getElementById("playBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const seekBar = document.getElementById("seekBar");
+  const curTime = document.getElementById("curTime");
+  const totTime = document.getElementById("totTime");
+
+  const keyModal = document.getElementById("keyModal");
+  const openKeyBtn = document.getElementById("openKeyBtn");
+  const closeKeyBtn = document.getElementById("closeKeyBtn");
+  const saveKeyBtn = document.getElementById("saveKeyBtn");
+  const ytKeyInput = document.getElementById("ytKeyInput");
+
+  let ytKey = localStorage.getItem("full_music_yt_key") || "";
+  let playlist = [];
+  let currentIndex = -1;
+  let currentDetectedArtist = "";
+  let isYtMode = false;
+
+  const AUDIUS_HOSTS = [
+    "https://discoveryprovider.audius.co",
+    "https://discoveryprovider2.audius.co",
+    "https://discoveryprovider3.audius.co"
+  ];
+
+  function refreshKeyBtnState() {
+    if (ytKey) {
+      openKeyBtn.textContent = "YouTube Key Attiva";
+      openKeyBtn.classList.add("configured");
+    } else {
+      openKeyBtn.textContent = "Inserisci YouTube Key";
+      openKeyBtn.classList.remove("configured");
+    }
+  }
+
+  async function fetchJson(url, ms = 5000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } catch (e) {
+      clearTimeout(timer);
+      throw e;
+    }
+  }
+
+  function decodeHtml(str) {
+    const el = document.createElement("textarea");
+    el.innerHTML = str;
+    return el.value;
+  }
+
+  // Cerca profilo e metadati artista su iTunes (solo per riconoscere artista e immagine profilo, MAI per audio 30s)
+  async function detectArtistAndSongInfo(query) {
+    try {
+      const res = await fetchJson(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=10&country=IT`
+      );
+      const results = res.results || [];
+      if (!results.length) return null;
+
+      const qLow = query.toLowerCase().trim();
+      const exactArtist = results.find(r => (r.artistName || "").toLowerCase() === qLow);
+      const topMatch = exactArtist || results[0];
+
+      return {
+        artistName: topMatch.artistName,
+        artistImage: topMatch.artworkUrl100 ? topMatch.artworkUrl100.replace("100x100bb", "400x400bb") : "",
+        isExactArtistQuery: Boolean(exactArtist) || topMatch.artistName.toLowerCase().includes(qLow),
+        matchedTrackName: topMatch.trackName
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Cerca brani completi su YouTube (discografia artista o canzone + altri brani dell'artista)
+  async function fetchYouTubeFullTracks(searchTerm, max = 25) {
+    if (!ytKey) return [];
+    try {
+      const params = new URLSearchParams({
+        part: "snippet",
+        type: "video",
+        videoCategoryId: "10",
+        maxResults: String(max),
+        q: searchTerm,
+        key: ytKey
+      });
+      const data = await fetchJson(`https://www.googleapis.com/youtube/v3/search?${params.toString()}`);
+      return (data.items || [])
+        .filter(item => item.id?.videoId)
+        .map(item => ({
+          type: "youtube",
+          videoId: item.id.videoId,
+          title: decodeHtml(item.snippet?.title || "Brano"),
+          artist: decodeHtml(item.snippet?.channelTitle || ""),
+          cover: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || ""
+        }));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  // Cerca brani completi su Audius (fallback senza chiave)
+  async function fetchAudiusFullTracks(query) {
+    for (const host of AUDIUS_HOSTS) {
+      try {
+        const data = await fetchJson(
+          `${host}/v1/tracks/search?query=${encodeURIComponent(query)}&limit=25`
+        );
+        const items = (data.data || []).map(t => ({
+          type: "audio",
+          title: t.title || "Brano",
+          artist: t.user?.name || query,
+          cover: t.artwork?.["480x480"] || t.artwork?.["150x150"] || "",
+          url: `${host}/v1/tracks/${t.id}/stream`
+        }));
+        if (items.length) return items;
+      } catch (_) {}
+    }
+    return [];
+  }
+
+  function deduplicateTracks(list) {
+    const seen = new Set();
+    return list.filter(item => {
+      const key = item.videoId || item.url || item.title.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  // Funzione principale di ricerca intelligente (Artista -> profilo + tutte le canzoni; Titolo -> canzone + altre dell'artista)
+  async function performSearch(rawQuery, forceArtistMode = false) {
+    const query = rawQuery.trim();
+    if (!query) return;
+
+    searchInput.value = query;
+    stopYt();
+    audio.pause();
+    audio.removeAttribute("src");
+    currentIndex = -1;
+    nowTitle.textContent = "Nessun brano in riproduzione";
+    nowArtist.textContent = "Seleziona una canzone";
+    nowImg.style.opacity = "0";
+    playBtn.textContent = "▶";
+
+    artistProfile.classList.remove("visible");
+    contentArea.innerHTML = `<div class="empty-box">Ricerca brani completi per "${query}"...</div>`;
+
+    const info = await detectArtistAndSongInfo(query);
+    const resolvedArtist = forceArtistMode ? query : (info?.artistName || query);
+    currentDetectedArtist = resolvedArtist;
+
+    let combined = [];
+
+    if (ytKey) {
+      if (forceArtistMode || info?.isExactArtistQuery) {
+        // L'utente ha cercato un artista (es. "Ultimo"): carica il profilo e tutte le sue canzoni
+        const artistSongs = await fetchYouTubeFullTracks(`${resolvedArtist} official audio`, 25);
+        combined = artistSongs.map(t => ({ ...t, artist: resolvedArtist }));
+      } else {
+        // L'utente ha cercato il titolo di una canzone: trova quel titolo + altre canzoni di quell'artista
+        const [songMatches, artistOtherSongs] = await Promise.all([
+          fetchYouTubeFullTracks(`${query} ${info?.artistName || ""} official audio`, 8),
+          info?.artistName ? fetchYouTubeFullTracks(`${info.artistName} official audio`, 18) : Promise.resolve([])
+        ]);
+        combined = deduplicateTracks([
+          ...songMatches.map(t => ({ ...t, artist: info?.artistName || t.artist })),
+          ...artistOtherSongs.map(t => ({ ...t, artist: info?.artistName || t.artist }))
+        ]);
+      }
+    }
+
+    // Aggiungi risultati completi da Audius se disponibili
+    const audiusSongs = await fetchAudiusFullTracks(resolvedArtist);
+    combined = deduplicateTracks([...combined, ...audiusSongs]);
+
+    if (!combined.length) {
+      playlist = [];
+      contentArea.innerHTML = `
+        <div class="empty-box">
+          Nessun brano completo trovato per <strong>${query}</strong>.<br/>
+          ${!ytKey
+            ? "Per trovare artisti come <strong>Ultimo</strong> e ascoltare tutte le canzoni intere, clicca su <strong>Inserisci YouTube Key</strong> in alto a destra."
+            : "Verifica che la tua YouTube API Key sia valida e abbia la YouTube Data API v3 abilitata."}
+        </div>`;
+      return;
+    }
+
+    // Mostra sempre il profilo dell'artista trovato
+    const avatarUrl = info?.artistImage || combined.find(c => c.cover)?.cover || "";
+    artistNameEl.textContent = resolvedArtist;
+    artistSubEl.textContent = `${combined.length} brani completi disponibili`;
+    if (avatarUrl) {
+      artistAvatar.src = avatarUrl;
+      artistAvatar.style.opacity = "1";
+    } else {
+      artistAvatar.style.opacity = "0";
+    }
+    artistProfile.classList.add("visible");
+
+    playlist = combined;
+    renderSongList(
+      forceArtistMode || info?.isExactArtistQuery
+        ? `Tutta la musica di ${resolvedArtist}`
+        : `Risultati e altre canzoni di ${resolvedArtist}`
+    );
+  }
+
+  function renderSongList(headingText) {
+    const wrapper = document.createElement("div");
+
+    const label = document.createElement("div");
+    label.className = "section-label";
+    label.innerHTML = `${headingText} <span>${playlist.length} brani interi</span>`;
+    wrapper.appendChild(label);
+
+    const listEl = document.createElement("div");
+    listEl.className = "song-list";
+
+    playlist.forEach((track, idx) => {
+      const row = document.createElement("div");
+      row.className = "song-row" + (idx === currentIndex ? " playing" : "");
+
+      row.innerHTML = `
+        <div class="song-idx">${idx + 1}</div>
+        ${track.cover ? `<img class="song-thumb" src="${track.cover}" alt="${track.title}" />` : `<div class="song-thumb"></div>`}
+        <div class="song-details">
+          <div class="song-name">${track.title}</div>
+          <div class="song-artist-link" data-artist="${track.artist}">${track.artist}</div>
+        </div>
+        <div class="duration-pill">Brano intero</div>
+      `;
+
+      row.querySelector(".song-artist-link").addEventListener("click", e => {
+        e.stopPropagation();
+        performSearch(track.artist, true);
+      });
+
+      row.addEventListener("click", () => playSong(idx));
+      listEl.appendChild(row);
+    });
+
+    wrapper.appendChild(listEl);
+    contentArea.innerHTML = "";
+    contentArea.appendChild(wrapper);
+  }
+
+  function stopYt() {
+    isYtMode = false;
+    ytFrame.src = "";
+    ytBox.classList.remove("visible");
+  }
+
+  function playSong(idx) {
+    if (idx < 0 || idx >= playlist.length) return;
+    currentIndex = idx;
+    const item = playlist[idx];
+
+    nowTitle.textContent = item.title;
+    nowArtist.textContent = item.artist;
+    if (item.cover) {
+      nowImg.src = item.cover;
+      nowImg.style.opacity = "1";
+    } else {
+      nowImg.style.opacity = "0";
+    }
+
+    const currentHeading = document.querySelector(".section-label")?.childNodes[0]?.textContent?.trim() || "Brani";
+    renderSongList(currentHeading);
+
+    if (item.type === "youtube") {
+      audio.pause();
+      audio.removeAttribute("src");
+      isYtMode = true;
+      ytTitle.textContent = item.title;
+      ytArtistBtn.textContent = `Vedi tutta la musica di ${item.artist}`;
+      ytArtistBtn.onclick = () => performSearch(item.artist, true);
+      ytFrame.src = `https://www.youtube.com/embed/${item.videoId}?autoplay=1`;
+      ytBox.classList.add("visible");
+      playBtn.textContent = "⏸";
+      return;
+    }
+
+    stopYt();
+    audio.src = item.url;
+    audio.play().catch(() => {
+      nowArtist.textContent = "Passo al brano successivo...";
+      setTimeout(() => playSong((currentIndex + 1) % playlist.length), 900);
+    });
+  }
+
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (isYtMode) return;
+    if (!audio.src && playlist.length) {
+      playSong(0);
+      return;
+    }
+    if (audio.paused) {
+      audio.play();
+    } else {
+      audio.pause();
+    }
+  });
+
+  prevBtn.addEventListener("click", () => {
+    if (!playlist.length) return;
+    playSong((currentIndex - 1 + playlist.length) % playlist.length);
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (!playlist.length) return;
+    playSong((currentIndex + 1) % playlist.length);
+  });
+
+  closeYtBtn.addEventListener("click", () => {
+    stopYt();
+    playBtn.textContent = "▶";
+  });
+
+  loadAllArtistBtn.addEventListener("click", () => {
+    if (currentDetectedArtist) {
+      performSearch(currentDetectedArtist, true);
+    }
+  });
+
+  nowArtist.addEventListener("click", () => {
+    if (currentIndex >= 0 && playlist[currentIndex]?.artist) {
+      performSearch(playlist[currentIndex].artist, true);
+    }
+  });
+
+  audio.addEventListener("play", () => (playBtn.textContent = "⏸"));
+  audio.addEventListener("pause", () => {
+    if (!isYtMode) playBtn.textContent = "▶";
+  });
+  audio.addEventListener("ended", () => {
+    if (playlist.length) {
+      playSong((currentIndex + 1) % playlist.length);
+    }
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    if (isFinite(audio.duration) && audio.duration > 0) {
+      seekBar.value = (audio.currentTime / audio.duration) * 100;
+      curTime.textContent = fmtTime(audio.currentTime);
+      totTime.textContent = fmtTime(audio.duration);
+    }
+  });
+
+  seekBar.addEventListener("input", () => {
+    if (isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = (seekBar.value / 100) * audio.duration;
+    }
+  });
+
+  searchForm.addEventListener("submit", e => {
+    e.preventDefault();
+    performSearch(searchInput.value, false);
+  });
+
+  openKeyBtn.addEventListener("click", () => {
+    ytKeyInput.value = ytKey;
+    keyModal.classList.add("open");
+  });
+
+  closeKeyBtn.addEventListener("click", () => keyModal.classList.remove("open"));
+  keyModal.addEventListener("click", e => {
+    if (e.target === keyModal) keyModal.classList.remove("open");
+  });
+
+  saveKeyBtn.addEventListener("click", () => {
+    ytKey = ytKeyInput.value.trim();
+    localStorage.setItem("full_music_yt_key", ytKey);
+    refreshKeyBtnState();
+    keyModal.classList.remove("open");
+    if (searchInput.value.trim()) {
+      performSearch(searchInput.value.trim(), false);
+    }
+  });
+
+  refreshKeyBtnState();
+</script>
+</body>
+</html>
