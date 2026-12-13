@@ -1,9 +1,5 @@
 FROM node:20-bookworm-slim
 
-ENV DEBIAN_FRONTEND=noninteractive
-ENV PORT=10000
-ENV YTDLP_REMOTE_COMPONENTS=ejs:github
-
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     python3-pip \
@@ -21,6 +17,7 @@ RUN npm install --omit=dev
 
 COPY server.js ./
 
+ENV PORT=10000
 EXPOSE 10000
 
 CMD ["node", "server.js"]
