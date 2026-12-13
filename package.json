@@ -1,7 +1,7 @@
 {
   "name": "musica-backend",
   "version": "1.0.0",
-  "private": true,
+  "description": "Backend Node.js per ricerca e streaming audio con yt-dlp e ffmpeg",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
