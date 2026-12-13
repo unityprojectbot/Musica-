@@ -186,14 +186,21 @@ async function resolveAudioUrl(id) {
   const info = JSON.parse(raw);
   const formats = Array.isArray(info.formats) ? info.formats : [];
   const httpAudio = formats
-    .filter((f) => f && f.url && String(f.protocol || '').startsWith('http') && f.acodec !== 'none')
+    .filter(
+      (f) =>
+        f &&
+        f.url &&
+        !String(f.protocol || '').includes('m3u8') &&
+        String(f.protocol || '').startsWith('http') &&
+        f.acodec !== 'none'
+    )
     .sort((a, b) => (Number(b.abr) || 0) - (Number(a.abr) || 0));
 
   const chosen = httpAudio[0];
   const directUrl = chosen ? chosen.url : info.url;
 
   if (!directUrl) {
-    throw new Error('URL flusso audio non trovato');
+    throw new Error('Flusso audio diretto non disponibile per questa traccia');
   }
 
   const ext = (chosen && chosen.ext) || info.ext || 'mp3';
@@ -234,7 +241,15 @@ app.get('/api/stream/:id', async (req, res) => {
       duration: streamData.duration
     });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message });
+    const msg = String(err.message || '');
+    if (msg.includes('DRM protected')) {
+      return res.status(422).json({
+        ok: false,
+        drm: true,
+        error: 'Traccia protetta da DRM, prova un altro risultato dalla lista'
+      });
+    }
+    return res.status(500).json({ ok: false, error: msg });
   }
 });
 
