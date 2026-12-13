@@ -1,9 +1,11 @@
 const express = require('express');
 const cors = require('cors');
+const fs = require('fs');
 const { spawn } = require('child_process');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 10000;
+const COOKIES_PATH = '/etc/secrets/cookies.txt';
 
 app.use(cors({ origin: '*' }));
 app.use(express.json());
@@ -12,6 +14,21 @@ const searchCache = new Map();
 const streamCache = new Map();
 const SEARCH_TTL_MS = 10 * 60 * 1000;
 const STREAM_TTL_MS = 20 * 60 * 1000;
+
+function hasCookiesFile() {
+  try {
+    return fs.existsSync(COOKIES_PATH) && fs.statSync(COOKIES_PATH).size > 0;
+  } catch {
+    return false;
+  }
+}
+
+function withCookieArgs(args) {
+  if (hasCookiesFile()) {
+    return ['--cookies', COOKIES_PATH, ...args];
+  }
+  return args;
+}
 
 function runYtDlp(args, timeoutMs = 25000) {
   return new Promise((resolve, reject) => {
@@ -62,21 +79,26 @@ function runYtDlp(args, timeoutMs = 25000) {
   });
 }
 
-function scoreTrack(entry, queryLower) {
+function scoreTrack(entry, queryLower, source) {
   const title = (entry.title || '').toLowerCase();
+  const channel = (entry.channel || entry.uploader || '').toLowerCase();
   const duration = Number(entry.duration) || 0;
 
-  let score = 0;
+  let score = source === 'yt' ? 15 : 0;
 
-  if (title.includes('official') || title.includes('ufficiale')) score += 30;
+  if (channel.endsWith(' - topic')) score += 60;
+  if (title.includes('official audio') || title.includes('audio ufficiale')) score += 45;
+  if (title.includes('official video') || title.includes('video ufficiale')) score += 20;
+  if (title.includes('lyrics') || title.includes('testo')) score += 10;
+
   if (title.includes('live') && !queryLower.includes('live')) score -= 45;
   if (title.includes('remix') && !queryLower.includes('remix')) score -= 35;
   if (title.includes('cover') && !queryLower.includes('cover')) score -= 45;
   if (title.includes('karaoke') || title.includes('instrumental') || title.includes('sped up') || title.includes('slowed')) score -= 60;
-  if (title.includes('snippet') || title.includes('preview') || title.includes('teaser')) score -= 80;
+  if (title.includes('snippet') || title.includes('preview') || title.includes('teaser') || title.includes('reaction') || title.includes('intervista')) score -= 85;
 
   if (duration >= 60 && duration <= 600) {
-    score += 35;
+    score += 30;
   } else if (duration > 0 && duration < 45) {
     score -= 80;
   } else if (duration > 900) {
@@ -86,44 +108,23 @@ function scoreTrack(entry, queryLower) {
   return score;
 }
 
-app.get('/', (req, res) => {
-  res.json({ ok: true, service: 'musica-backend', status: 'online' });
-});
-
-app.get('/health', (req, res) => {
-  res.json({ ok: true, uptime: process.uptime() });
-});
-
-app.get('/api/search', async (req, res) => {
-  const q = String(req.query.q || '').trim();
-  if (!q) {
-    return res.status(400).json({ ok: false, error: 'Parametro q mancante' });
-  }
-
-  const cacheKey = `sc:${q.toLowerCase()}`;
-  const cached = searchCache.get(cacheKey);
-  if (cached && Date.now() - cached.ts < SEARCH_TTL_MS) {
-    return res.json({ ok: true, cached: true, results: cached.results });
-  }
-
+async function searchSoundCloud(q) {
   try {
     const raw = await runYtDlp([
       '--dump-single-json',
       '--flat-playlist',
       '--no-warnings',
       '--skip-download',
-      `scsearch15:${q}`
+      `scsearch12:${q}`
     ]);
-
     const parsed = JSON.parse(raw);
     const entries = Array.isArray(parsed.entries) ? parsed.entries : [];
 
-    const results = entries
+    return entries
       .filter((item) => item && (item.url || item.webpage_url) && item.title)
       .map((item) => {
         const trackUrl = String(item.webpage_url || item.url);
         const encodedId = Buffer.from(trackUrl, 'utf8').toString('base64url');
-        const author = String(item.uploader || item.channel || 'Artista').trim();
         const thumb =
           item.thumbnail ||
           (Array.isArray(item.thumbnails) && item.thumbnails.length
@@ -132,60 +133,130 @@ app.get('/api/search', async (req, res) => {
 
         return {
           id: encodedId,
+          source: 'sc',
           title: String(item.title).trim(),
-          author,
+          author: String(item.uploader || item.channel || 'Artista').trim(),
           duration: Number(item.duration) || 0,
           thumbnail: thumb,
-          score: scoreTrack(item, q.toLowerCase())
+          score: scoreTrack(item, q.toLowerCase(), 'sc')
         };
-      })
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 10)
-      .map(({ score, ...track }) => track);
-
-    searchCache.set(cacheKey, { ts: Date.now(), results });
-    return res.json({ ok: true, cached: false, results });
-  } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message });
+      });
+  } catch {
+    return [];
   }
+}
+
+async function searchYouTube(q) {
+  if (!hasCookiesFile()) return [];
+  try {
+    const raw = await runYtDlp(
+      withCookieArgs([
+        '--dump-single-json',
+        '--flat-playlist',
+        '--no-warnings',
+        '--skip-download',
+        `ytsearch10:${q}`
+      ])
+    );
+    const parsed = JSON.parse(raw);
+    const entries = Array.isArray(parsed.entries) ? parsed.entries : [];
+
+    return entries
+      .filter((item) => item && item.id && item.title)
+      .map((item) => ({
+        id: String(item.id),
+        source: 'yt',
+        title: String(item.title).trim(),
+        author: String(item.channel || item.uploader || 'Artista')
+          .replace(/\s*-\s*Topic$/i, '')
+          .trim(),
+        duration: Number(item.duration) || 0,
+        thumbnail: `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
+        score: scoreTrack(item, q.toLowerCase(), 'yt')
+      }));
+  } catch {
+    return [];
+  }
+}
+
+app.get('/', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'musica-backend',
+    status: 'online',
+    sources: hasCookiesFile() ? ['soundcloud', 'youtube'] : ['soundcloud']
+  });
+});
+
+app.get('/health', (req, res) => {
+  res.json({
+    ok: true,
+    uptime: process.uptime(),
+    youtubeCookies: hasCookiesFile()
+  });
+});
+
+app.get('/api/search', async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!q) {
+    return res.status(400).json({ ok: false, error: 'Parametro q mancante' });
+  }
+
+  const cacheKey = `${hasCookiesFile() ? 'all' : 'sc'}:${q.toLowerCase()}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < SEARCH_TTL_MS) {
+    return res.json({ ok: true, cached: true, results: cached.results });
+  }
+
+  const [ytResults, scResults] = await Promise.all([
+    searchYouTube(q),
+    searchSoundCloud(q)
+  ]);
+
+  const combined = [...ytResults, ...scResults]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 15)
+    .map(({ score, ...track }) => track);
+
+  if (!combined.length) {
+    return res.status(404).json({ ok: false, error: 'Nessun brano trovato' });
+  }
+
+  searchCache.set(cacheKey, { ts: Date.now(), results: combined });
+  return res.json({ ok: true, cached: false, results: combined });
 });
 
 function decodeTrackTarget(id) {
-  if (/^[a-zA-Z0-9_-]{11}$/.test(id)) {
-    return `https://www.youtube.com/watch?v=${id}`;
+  if (/^[a-zA-Z0-9_-]{6,20}$/.test(id)) {
+    return { url: `https://www.youtube.com/watch?v=${id}`, isYouTube: true };
   }
   try {
     const decoded = Buffer.from(id, 'base64url').toString('utf8');
     if (decoded.startsWith('https://')) {
-      return decoded;
+      return { url: decoded, isYouTube: false };
     }
   } catch {}
   return null;
 }
 
-async function resolveAudioUrl(id) {
-  const cached = streamCache.get(id);
-  if (cached && Date.now() - cached.ts < STREAM_TTL_MS) {
-    return cached.data;
-  }
-
-  const targetUrl = decodeTrackTarget(id);
-  if (!targetUrl) {
-    throw new Error('ID traccia non valido');
-  }
-
-  const raw = await runYtDlp([
+async function extractDirectStream(targetUrl, isYouTube) {
+  const baseArgs = [
     '--dump-single-json',
     '--no-warnings',
     '--no-playlist',
     '-f',
-    'bestaudio[protocol^=http]/bestaudio/best',
+    isYouTube
+      ? 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best'
+      : 'bestaudio[protocol^=http]/bestaudio/best',
     targetUrl
-  ]);
+  ];
 
+  const args = isYouTube ? withCookieArgs(baseArgs) : baseArgs;
+  const raw = await runYtDlp(args);
   const info = JSON.parse(raw);
+
   const formats = Array.isArray(info.formats) ? info.formats : [];
-  const httpAudio = formats
+  const validAudio = formats
     .filter(
       (f) =>
         f &&
@@ -196,11 +267,11 @@ async function resolveAudioUrl(id) {
     )
     .sort((a, b) => (Number(b.abr) || 0) - (Number(a.abr) || 0));
 
-  const chosen = httpAudio[0];
+  const chosen = validAudio[0];
   const directUrl = chosen ? chosen.url : info.url;
 
   if (!directUrl) {
-    throw new Error('Flusso audio diretto non disponibile per questa traccia');
+    throw new Error('Flusso audio diretto non trovato');
   }
 
   const ext = (chosen && chosen.ext) || info.ext || 'mp3';
@@ -213,54 +284,92 @@ async function resolveAudioUrl(id) {
       ? 'audio/ogg'
       : 'audio/mpeg';
 
-  const data = {
+  return {
     url: directUrl,
     mimeType,
     title: info.title || '',
     duration: Number(info.duration) || 0
   };
+}
 
-  streamCache.set(id, { ts: Date.now(), data });
-  return data;
+async function resolveAudioUrl(id, fallbackTitle = '') {
+  const cached = streamCache.get(id);
+  if (cached && Date.now() - cached.ts < STREAM_TTL_MS) {
+    return cached.data;
+  }
+
+  const target = decodeTrackTarget(id);
+  if (!target) {
+    throw new Error('ID traccia non valido');
+  }
+
+  try {
+    const data = await extractDirectStream(target.url, target.isYouTube);
+    streamCache.set(id, { ts: Date.now(), data });
+    return data;
+  } catch (primaryErr) {
+    if (fallbackTitle) {
+      const altCandidates = [
+        ...(await searchYouTube(fallbackTitle)),
+        ...(await searchSoundCloud(fallbackTitle))
+      ].filter((item) => item.id !== id);
+
+      for (const alt of altCandidates.slice(0, 4)) {
+        try {
+          const altTarget = decodeTrackTarget(alt.id);
+          if (!altTarget) continue;
+          const data = await extractDirectStream(altTarget.url, altTarget.isYouTube);
+          streamCache.set(id, { ts: Date.now(), data });
+          return data;
+        } catch {
+          continue;
+        }
+      }
+    }
+    throw primaryErr;
+  }
 }
 
 app.get('/api/stream/:id', async (req, res) => {
   const id = String(req.params.id || '').trim();
+  const titleHint = String(req.query.title || '').trim();
+
   if (!id || id.length > 300) {
     return res.status(400).json({ ok: false, error: 'ID traccia non valido' });
   }
 
   try {
-    const streamData = await resolveAudioUrl(id);
+    const streamData = await resolveAudioUrl(id, titleHint);
+    const querySuffix = titleHint ? `?title=${encodeURIComponent(titleHint)}` : '';
     return res.json({
       ok: true,
       id,
-      streamUrl: `/api/proxy/${encodeURIComponent(id)}`,
+      streamUrl: `/api/proxy/${encodeURIComponent(id)}${querySuffix}`,
       directUrl: streamData.url,
       mimeType: streamData.mimeType,
       duration: streamData.duration
     });
   } catch (err) {
     const msg = String(err.message || '');
-    if (msg.includes('DRM protected')) {
-      return res.status(422).json({
-        ok: false,
-        drm: true,
-        error: 'Traccia protetta da DRM, prova un altro risultato dalla lista'
-      });
-    }
-    return res.status(500).json({ ok: false, error: msg });
+    const isDrm = msg.includes('DRM protected');
+    return res.status(isDrm ? 422 : 500).json({
+      ok: false,
+      drm: isDrm,
+      error: isDrm ? 'Traccia protetta da DRM, passo alla successiva' : msg
+    });
   }
 });
 
 app.get('/api/proxy/:id', async (req, res) => {
   const id = String(req.params.id || '').trim();
+  const titleHint = String(req.query.title || '').trim();
+
   if (!id || id.length > 300) {
     return res.status(400).end();
   }
 
   try {
-    const streamData = await resolveAudioUrl(id);
+    const streamData = await resolveAudioUrl(id, titleHint);
     const headers = {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     };
