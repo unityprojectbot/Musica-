@@ -16,7 +16,8 @@ const STREAM_TTL_MS = 20 * 60 * 1000;
 const PIPED_INSTANCES = [
   'https://pipedapi.kavin.rocks',
   'https://api.piped.private.coffee',
-  'https://pipedapi.adminforge.de'
+  'https://pipedapi.adminforge.de',
+  'https://piped-api.lunar.icu'
 ];
 
 function runYtDlp(args, timeoutMs = 25000) {
@@ -162,7 +163,10 @@ async function resolveFromPiped(videoId) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 8000);
       const res = await fetch(`${baseUrl}/streams/${encodeURIComponent(videoId)}`, {
-        signal: controller.signal
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
       });
       clearTimeout(timer);
 
@@ -194,8 +198,13 @@ async function resolveAudioUrl(videoId) {
     return cached.data;
   }
 
+  const pipedData = await resolveFromPiped(videoId);
+  if (pipedData) {
+    streamCache.set(videoId, { ts: Date.now(), data: pipedData });
+    return pipedData;
+  }
+
   const clientAttempts = [
-    'youtube:player_client=tv_embedded',
     'youtube:player_client=web_safari',
     'youtube:player_client=mweb',
     'youtube:player_client=ios'
@@ -209,8 +218,6 @@ async function resolveAudioUrl(videoId) {
         '--dump-single-json',
         '--no-warnings',
         '--no-playlist',
-        '--js-runtimes',
-        'node',
         '--extractor-args',
         extractorArg,
         '-f',
@@ -236,12 +243,6 @@ async function resolveAudioUrl(videoId) {
     } catch (err) {
       lastError = err;
     }
-  }
-
-  const pipedData = await resolveFromPiped(videoId);
-  if (pipedData) {
-    streamCache.set(videoId, { ts: Date.now(), data: pipedData });
-    return pipedData;
   }
 
   throw lastError || new Error('Impossibile estrarre il flusso audio');
