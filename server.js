@@ -156,30 +156,48 @@ async function resolveAudioUrl(videoId) {
     return cached.data;
   }
 
-  const raw = await runYtDlp([
-    '--dump-single-json',
-    '--no-warnings',
-    '--no-playlist',
-    '-f',
-    'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best',
-    `https://www.youtube.com/watch?v=${videoId}`
-  ]);
+  const clientAttempts = [
+    'youtube:player_client=android,tv_embedded',
+    'youtube:player_client=ios,web',
+    'youtube:player_client=mweb,web'
+  ];
 
-  const info = JSON.parse(raw);
-  const directUrl = info.url;
-  if (!directUrl) {
-    throw new Error('URL flusso audio non trovato');
+  let lastError = null;
+
+  for (const extractorArg of clientAttempts) {
+    try {
+      const raw = await runYtDlp([
+        '--dump-single-json',
+        '--no-warnings',
+        '--no-playlist',
+        '--extractor-args',
+        extractorArg,
+        '-f',
+        'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best',
+        `https://www.youtube.com/watch?v=${videoId}`
+      ]);
+
+      const info = JSON.parse(raw);
+      const directUrl = info.url;
+      if (!directUrl) {
+        throw new Error('URL flusso audio non trovato');
+      }
+
+      const data = {
+        url: directUrl,
+        mimeType: info.ext === 'webm' ? 'audio/webm' : 'audio/mp4',
+        title: info.title || '',
+        duration: Number(info.duration) || 0
+      };
+
+      streamCache.set(videoId, { ts: Date.now(), data });
+      return data;
+    } catch (err) {
+      lastError = err;
+    }
   }
 
-  const data = {
-    url: directUrl,
-    mimeType: info.ext === 'webm' ? 'audio/webm' : 'audio/mp4',
-    title: info.title || '',
-    duration: Number(info.duration) || 0
-  };
-
-  streamCache.set(videoId, { ts: Date.now(), data });
-  return data;
+  throw lastError || new Error('Impossibile estrarre il flusso audio');
 }
 
 app.get('/api/stream/:id', async (req, res) => {
