@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>Musica</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #1a2333;
+      --text: #f3f6fc;
+      --muted: #93a1b8;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --border: #253147;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 16px 130px;
+    }
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .server-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .server-btn.on {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .server-panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .server-panel.open { display: block; }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    input {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #052e16;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .status {
+      margin: 12px 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+    .status.err { color: var(--danger); }
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .track {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .track:hover { background: var(--card-2); }
+    .track.active { border-color: var(--accent); }
+    .track img {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #000;
+      flex-shrink: 0;
+    }
+    .meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .author {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dur {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .player {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(19, 26, 38, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    }
+    .player-inner {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .now-playing {
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    audio {
+      width: 100%;
+      height: 38px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Musica</h1>
+      <button id="toggleServerBtn" class="server-btn" type="button">Server OFF</button>
+    </header>
+
+    <div id="serverPanel" class="server-panel">
+      <div style="font-size:0.85rem;color:var(--muted);">URL Backend Render (senza slash finale)</div>
+      <div class="row">
+        <input id="serverUrlInput" type="url" placeholder="https://musica-0afr.onrender.com" />
+        <button id="saveServerBtn" class="primary" type="button">Salva</button>
+      </div>
+    </div>
+
+    <form id="searchForm" class="row">
+      <input id="searchInput" type="search" placeholder="Cerca brano o artista..." required />
+      <button class="primary" type="submit">Cerca</button>
+    </form>
+
+    <div id="status" class="status"></div>
+    <div id="results" class="results"></div>
+  </div>
+
+  <div class="player">
+    <div class="player-inner">
+      <div id="nowPlaying" class="now-playing">Nessun brano in riproduzione</div>
+      <audio id="audio" controls preload="metadata"></audio>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'musica_backend_url';
+    const DEFAULT_URL = 'https://musica-0afr.onrender.com';
+
+    const toggleServerBtn = document.getElementById('toggleServerBtn');
+    const serverPanel = document.getElementById('serverPanel');
+    const serverUrlInput = document.getElementById('serverUrlInput');
+    const saveServerBtn = document.getElementById('saveServerBtn');
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchInput');
+    const statusEl = document.getElementById('status');
+    const resultsEl = document.getElementById('results');
+    const nowPlayingEl = document.getElementById('nowPlaying');
+    const audioEl = document.getElementById('audio');
+
+    let currentTrackId = null;
+
+    function getBackendUrl() {
+      const saved = localStorage.getItem(STORAGE_KEY) || DEFAULT_URL;
+      return saved.replace(/\/+$/, '');
+    }
+
+    function setStatus(text, isError = false) {
+      statusEl.textContent = text;
+      statusEl.className = isError ? 'status err' : 'status';
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    async function checkServerHealth() {
+      const base = getBackendUrl();
+      serverUrlInput.value = base;
+      try {
+        const res = await fetch(`${base}/health`);
+        if (!res.ok) throw new Error('Offline');
+        toggleServerBtn.textContent = 'Server ON';
+        toggleServerBtn.classList.add('on');
+      } catch {
+        toggleServerBtn.textContent = 'Server OFF';
+        toggleServerBtn.classList.remove('on');
+      }
+    }
+
+    toggleServerBtn.addEventListener('click', () => {
+      serverPanel.classList.toggle('open');
+    });
+
+    saveServerBtn.addEventListener('click', async () => {
+      const clean = serverUrlInput.value.trim().replace(/\/+$/, '');
+      if (!clean) return;
+      localStorage.setItem(STORAGE_KEY, clean);
+      serverPanel.classList.remove('open');
+      setStatus('Verifica connessione al server...');
+      await checkServerHealth();
+      setStatus('URL server salvato.');
+    });
+
+    function setupMediaSession(track) {
+      if (!('mediaSession' in navigator)) return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title,
+        artist: track.author,
+        artwork: [{ src: track.thumbnail, sizes: '480x360', type: 'image/jpeg' }]
+      });
+      navigator.mediaSession.setActionHandler('play', () => audioEl.play());
+      navigator.mediaSession.setActionHandler('pause', () => audioEl.pause());
+    }
+
+    async function playTrack(track) {
+      const base = getBackendUrl();
+      currentTrackId = track.id;
+      document.querySelectorAll('.track').forEach((el) => {
+        el.classList.toggle('active', el.dataset.id === track.id);
+      });
+
+      nowPlayingEl.textContent = `Caricamento: ${track.title} — ${track.author}`;
+      setStatus('Preparazione flusso audio...');
+
+      try {
+        const res = await fetch(`${base}/api/stream/${encodeURIComponent(track.id)}`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Errore recupero flusso');
+        }
+
+        audioEl.src = `${base}${data.streamUrl}`;
+        await audioEl.play();
+        nowPlayingEl.textContent = `${track.title} — ${track.author}`;
+        setStatus('');
+        setupMediaSession(track);
+      } catch (err) {
+        setStatus(`Errore riproduzione: ${err.message}`, true);
+        nowPlayingEl.textContent = 'Errore riproduzione';
+      }
+    }
+
+    function renderTracks(tracks) {
+      resultsEl.innerHTML = '';
+      if (!tracks.length) {
+        setStatus('Nessun risultato trovato.');
+        return;
+      }
+
+      tracks.forEach((track) => {
+        const card = document.createElement('div');
+        card.className = 'track' + (track.id === currentTrackId ? ' active' : '');
+        card.dataset.id = track.id;
+
+        const img = document.createElement('img');
+        img.src = track.thumbnail;
+        img.alt = '';
+        img.loading = 'lazy';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+
+        const title = document.createElement('div');
+        title.className = 'title';
+        title.textContent = track.title;
+
+        const author = document.createElement('div');
+        author.className = 'author';
+        author.textContent = track.author;
+
+        const dur = document.createElement('div');
+        dur.className = 'dur';
+        dur.textContent = formatTime(track.duration);
+
+        meta.appendChild(title);
+        meta.appendChild(author);
+        card.appendChild(img);
+        card.appendChild(meta);
+        card.appendChild(dur);
+
+        card.addEventListener('click', () => playTrack(track));
+        resultsEl.appendChild(card);
+      });
+    }
+
+    searchForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      if (!q) return;
+
+      const base = getBackendUrl();
+      setStatus('Ricerca in corso...');
+      resultsEl.innerHTML = '';
+
+      try {
+        const res = await fetch(`${base}/api/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Errore ricerca');
+        }
+        setStatus('');
+        renderTracks(data.results || []);
+      } catch (err) {
+        setStatus(`Errore ricerca: ${err.message}`, true);
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    checkServerHealth();
+  </script>
+</body>
+</html>
