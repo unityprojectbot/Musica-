@@ -4,20 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0f14" />
-  <title>Musica</title>
-  <link rel="manifest" href="./manifest.json" />
+  <title>Musica Streaming</title>
   <style>
     :root {
       --bg: #0b0f14;
       --panel: #121821;
-      --panel-2: #18212e;
-      --border: #253244;
+      --panel-2: #192230;
+      --border: #263345;
       --text: #eef3f8;
       --muted: #93a3b8;
       --accent: #16a34a;
       --accent-hover: #15803d;
-      --danger: #ef4444;
-      --danger-bg: rgba(239, 68, 68, 0.14);
     }
 
     * {
@@ -27,7 +24,7 @@
 
     body {
       margin: 0;
-      padding: 0 0 110px 0;
+      padding: 0 0 115px 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -35,74 +32,51 @@
     }
 
     .container {
-      max-width: 780px;
+      max-width: 820px;
       margin: 0 auto;
       padding: 18px 14px;
     }
 
-    .topbar {
+    .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
-    .brand {
+    .title {
       font-size: 1.5rem;
       font-weight: 800;
-      letter-spacing: -0.02em;
     }
 
-    .status-badge {
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
+    .badge {
+      font-size: 0.78rem;
       font-weight: 700;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-
-    .status-badge.online {
+      padding: 5px 10px;
+      border-radius: 999px;
       background: rgba(22, 163, 74, 0.16);
-      border-color: rgba(22, 163, 74, 0.45);
+      border: 1px solid rgba(22, 163, 74, 0.45);
       color: #4ade80;
     }
 
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
+    .search-box {
+      display: flex;
+      gap: 8px;
       margin-bottom: 12px;
     }
 
-    label {
-      display: block;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
-    }
-
-    input[type="text"],
-    input[type="url"] {
+    input[type="text"] {
       flex: 1;
-      background: var(--bg);
+      background: var(--panel);
       border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 10px;
-      padding: 11px 12px;
-      font-size: 0.98rem;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 1rem;
       outline: none;
     }
 
-    input:focus {
+    input[type="text"]:focus {
       border-color: var(--accent);
     }
 
@@ -110,8 +84,8 @@
       background: var(--accent);
       color: #fff;
       border: none;
-      border-radius: 10px;
-      padding: 11px 16px;
+      border-radius: 12px;
+      padding: 12px 18px;
       font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
@@ -121,28 +95,44 @@
       background: var(--accent-hover);
     }
 
-    button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .notice {
-      display: none;
-      background: var(--danger-bg);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.88rem;
+    .genres {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
       margin-bottom: 12px;
-      line-height: 1.4;
+      scrollbar-width: none;
     }
 
-    .notice.visible {
-      display: block;
+    .genres::-webkit-scrollbar {
+      display: none;
     }
 
-    .results {
+    .genre-chip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .genre-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .status-msg {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .list {
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -152,58 +142,59 @@
       display: flex;
       align-items: center;
       gap: 12px;
+      width: 100%;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 8px 12px;
-      cursor: pointer;
+      padding: 9px 12px;
       text-align: left;
-      width: 100%;
+      color: var(--text);
     }
 
     .track.active {
       border-color: var(--accent);
-      background: rgba(22, 163, 74, 0.1);
+      background: rgba(22, 163, 74, 0.12);
     }
 
     .track img {
-      width: 48px;
-      height: 48px;
+      width: 50px;
+      height: 50px;
       border-radius: 8px;
       object-fit: cover;
       background: var(--panel-2);
       flex-shrink: 0;
     }
 
-    .track-meta {
+    .track-info {
       flex: 1;
       min-width: 0;
     }
 
-    .track-title {
+    .track-name {
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .track-author {
+    .track-artist {
       font-size: 0.82rem;
       color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .track-dur {
-      font-size: 0.82rem;
+    .track-meta {
+      font-size: 0.78rem;
       color: var(--muted);
+      text-align: right;
       flex-shrink: 0;
     }
 
-    .player-bar {
+    .player {
       position: fixed;
       left: 0;
       right: 0;
@@ -211,15 +202,15 @@
       background: var(--panel);
       border-top: 1px solid var(--border);
       padding: 10px 14px;
-      z-index: 50;
+      z-index: 100;
     }
 
     .player-inner {
-      max-width: 780px;
+      max-width: 820px;
       margin: 0 auto;
     }
 
-    .player-top {
+    .player-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -227,30 +218,30 @@
       margin-bottom: 6px;
     }
 
-    .player-now {
-      font-size: 0.88rem;
+    .now-title {
+      font-size: 0.9rem;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .player-controls {
+    .controls {
       display: flex;
-      align-items: center;
-      gap: 10px;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
-    .icon-btn {
+    .ctrl-btn {
       background: var(--panel-2);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 6px 11px;
+      padding: 7px 12px;
       border-radius: 8px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
     }
 
-    .seek-row {
+    .progress-row {
       display: flex;
       align-items: center;
       gap: 10px;
@@ -266,43 +257,45 @@
 </head>
 <body>
   <div class="container">
-    <div class="topbar">
-      <div class="brand">Musica</div>
-      <div id="serverBadge" class="status-badge">Server OFF</div>
+    <div class="header">
+      <div class="title">Musica</div>
+      <div id="apiStatus" class="badge">Connessione...</div>
     </div>
 
-    <div class="card">
-      <label for="backendUrl">URL Backend Render (senza slash finale)</label>
-      <div class="row">
-        <input id="backendUrl" type="url" value="https://musica-fdic.onrender.com" />
-        <button id="saveUrlBtn" type="button">Salva</button>
-      </div>
+    <form id="searchForm" class="search-box">
+      <input id="searchInput" type="text" placeholder="Cerca cantante o canzone..." autocomplete="off" />
+      <button type="submit">Cerca</button>
+    </form>
+
+    <div class="genres" id="genreBar">
+      <button type="button" class="genre-chip active" data-genre="">Tendenze</button>
+      <button type="button" class="genre-chip" data-genre="Hip-Hop/Rap">Hip-Hop / Rap</button>
+      <button type="button" class="genre-chip" data-genre="Trap">Trap</button>
+      <button type="button" class="genre-chip" data-genre="Pop">Pop</button>
+      <button type="button" class="genre-chip" data-genre="Electronic">Electronic</button>
+      <button type="button" class="genre-chip" data-genre="House">House</button>
+      <button type="button" class="genre-chip" data-genre="Rock">Rock</button>
+      <button type="button" class="genre-chip" data-genre="R&B/Soul">R&amp;B / Soul</button>
+      <button type="button" class="genre-chip" data-genre="Lo-Fi">Lo-Fi</button>
     </div>
 
-    <div class="card">
-      <form id="searchForm" class="row">
-        <input id="searchInput" type="text" placeholder="Cerca artista o canzone..." autocomplete="off" />
-        <button id="searchBtn" type="submit">Cerca</button>
-      </form>
-    </div>
-
-    <div id="noticeBox" class="notice"></div>
-    <div id="resultsList" class="results"></div>
+    <div id="statusMsg" class="status-msg">Caricamento brani...</div>
+    <div id="trackList" class="list"></div>
   </div>
 
-  <div class="player-bar">
+  <div class="player">
     <div class="player-inner">
-      <div class="player-top">
-        <div id="nowPlaying" class="player-now">Nessun brano in riproduzione</div>
-        <div class="player-controls">
-          <button id="prevBtn" class="icon-btn" type="button">Prec</button>
-          <button id="playPauseBtn" class="icon-btn" type="button">Play</button>
-          <button id="nextBtn" class="icon-btn" type="button">Succ</button>
+      <div class="player-row">
+        <div id="nowPlaying" class="now-title">Seleziona un brano</div>
+        <div class="controls">
+          <button type="button" class="ctrl-btn" id="prevBtn">Prec</button>
+          <button type="button" class="ctrl-btn" id="playBtn">Play</button>
+          <button type="button" class="ctrl-btn" id="nextBtn">Succ</button>
         </div>
       </div>
-      <div class="seek-row">
+      <div class="progress-row">
         <span id="curTime">00:00</span>
-        <input id="seekBar" type="range" min="0" max="100" value="0" step="1" />
+        <input id="seekBar" type="range" min="0" max="100" value="0" />
         <span id="totTime">00:00</span>
       </div>
     </div>
@@ -311,89 +304,38 @@
   <audio id="audio" preload="none"></audio>
 
   <script>
-    const DEFAULT_BACKEND = 'https://musica-fdic.onrender.com';
-    const STORAGE_KEY = 'musica_backend_url_v1';
+    const APP_NAME = 'MusicaWebApp';
+    const FALLBACK_HOSTS = [
+      'https://discoveryprovider.audius.co',
+      'https://discoveryprovider2.audius.co',
+      'https://discoveryprovider3.audius.co'
+    ];
 
-    const backendUrlInput = document.getElementById('backendUrl');
-    const saveUrlBtn = document.getElementById('saveUrlBtn');
-    const serverBadge = document.getElementById('serverBadge');
+    let apiHost = '';
+    let tracks = [];
+    let currentIndex = -1;
+    let isSeeking = false;
+
+    const apiStatus = document.getElementById('apiStatus');
     const searchForm = document.getElementById('searchForm');
     const searchInput = document.getElementById('searchInput');
-    const searchBtn = document.getElementById('searchBtn');
-    const noticeBox = document.getElementById('noticeBox');
-    const resultsList = document.getElementById('resultsList');
+    const genreBar = document.getElementById('genreBar');
+    const statusMsg = document.getElementById('statusMsg');
+    const trackList = document.getElementById('trackList');
     const audio = document.getElementById('audio');
     const nowPlaying = document.getElementById('nowPlaying');
-    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playBtn = document.getElementById('playBtn');
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
     const seekBar = document.getElementById('seekBar');
     const curTime = document.getElementById('curTime');
     const totTime = document.getElementById('totTime');
 
-    let tracks = [];
-    let currentIndex = -1;
-    let isSeeking = false;
-
-    function getBackendUrl() {
-      const saved = localStorage.getItem(STORAGE_KEY) || DEFAULT_BACKEND;
-      return saved.trim().replace(/\/+$/, '');
-    }
-
-    function setBackendUrl(url) {
-      const clean = String(url || '').trim().replace(/\/+$/, '') || DEFAULT_BACKEND;
-      localStorage.setItem(STORAGE_KEY, clean);
-      backendUrlInput.value = clean;
-      checkServerHealth();
-    }
-
-    function showNotice(msg) {
-      if (!msg) {
-        noticeBox.textContent = '';
-        noticeBox.classList.remove('visible');
-        return;
-      }
-      noticeBox.textContent = msg;
-      noticeBox.classList.add('visible');
-    }
-
     function formatTime(sec) {
       const s = Math.max(0, Math.floor(Number(sec) || 0));
       const m = Math.floor(s / 60);
       const r = s % 60;
       return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-    }
-
-    async function checkServerHealth() {
-      const base = getBackendUrl();
-      try {
-        const res = await fetch(`${base}/health`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('Offline');
-        serverBadge.textContent = 'Server ON';
-        serverBadge.classList.add('online');
-      } catch {
-        serverBadge.textContent = 'Server OFF';
-        serverBadge.classList.remove('online');
-      }
-    }
-
-    function renderTracks() {
-      resultsList.innerHTML = '';
-      tracks.forEach((track, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `track${idx === currentIndex ? ' active' : ''}`;
-        btn.innerHTML = `
-          <img src="${track.thumbnail || ''}" alt="" loading="lazy" />
-          <div class="track-meta">
-            <div class="track-title">${escapeHtml(track.title)}</div>
-            <div class="track-author">${escapeHtml(track.author)}</div>
-          </div>
-          <div class="track-dur">${formatTime(track.duration)}</div>
-        `;
-        btn.addEventListener('click', () => playTrackAt(idx, true));
-        resultsList.appendChild(btn);
-      });
     }
 
     function escapeHtml(str) {
@@ -404,136 +346,190 @@
         .replace(/"/g, '&quot;');
     }
 
+    async function resolveHost() {
+      try {
+        const res = await fetch('https://api.audius.co');
+        const json = await res.json();
+        if (json && Array.isArray(json.data) && json.data.length) {
+          apiHost = json.data[0];
+          apiStatus.textContent = 'Pronto';
+          return apiHost;
+        }
+      } catch {}
+      apiHost = FALLBACK_HOSTS[0];
+      apiStatus.textContent = 'Pronto';
+      return apiHost;
+    }
+
+    function mapTracks(rawList) {
+      return (rawList || [])
+        .filter((item) => item && item.id && item.is_streamable !== false)
+        .map((item) => ({
+          id: item.id,
+          title: item.title || 'Senza titolo',
+          artist: (item.user && item.user.name) || 'Artista',
+          genre: item.genre || '',
+          duration: Number(item.duration) || 0,
+          artwork:
+            (item.artwork && (item.artwork['480x480'] || item.artwork['150x150'])) ||
+            ''
+        }));
+    }
+
+    function renderTracks() {
+      trackList.innerHTML = '';
+      tracks.forEach((t, idx) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = `track${idx === currentIndex ? ' active' : ''}`;
+        el.innerHTML = `
+          <img src="${t.artwork}" alt="" loading="lazy" />
+          <div class="track-info">
+            <div class="track-name">${escapeHtml(t.title)}</div>
+            <div class="track-artist">${escapeHtml(t.artist)}${t.genre ? ' • ' + escapeHtml(t.genre) : ''}</div>
+          </div>
+          <div class="track-meta">${formatTime(t.duration)}</div>
+        `;
+        el.addEventListener('click', () => playIndex(idx));
+        trackList.appendChild(el);
+      });
+    }
+
+    async function loadTrending(genre = '') {
+      statusMsg.textContent = 'Caricamento brani...';
+      try {
+        const host = apiHost || (await resolveHost());
+        const genreParam = genre ? `&genre=${encodeURIComponent(genre)}` : '';
+        const res = await fetch(
+          `${host}/v1/tracks/trending?app_name=${APP_NAME}&limit=25${genreParam}`
+        );
+        const json = await res.json();
+        tracks = mapTracks(json.data);
+        currentIndex = -1;
+        renderTracks();
+        statusMsg.textContent = tracks.length
+          ? `${tracks.length} brani pronti`
+          : 'Nessun brano trovato per questo genere.';
+      } catch {
+        statusMsg.textContent = 'Errore nel caricamento dei brani.';
+      }
+    }
+
+    async function searchTracks(query) {
+      statusMsg.textContent = `Ricerca "${query}"...`;
+      try {
+        const host = apiHost || (await resolveHost());
+        const res = await fetch(
+          `${host}/v1/tracks/search?query=${encodeURIComponent(query)}&app_name=${APP_NAME}&limit=30`
+        );
+        const json = await res.json();
+        const qNorm = query.toLowerCase();
+
+        tracks = mapTracks(json.data).sort((a, b) => {
+          const aMatch =
+            a.artist.toLowerCase().includes(qNorm) || a.title.toLowerCase().includes(qNorm)
+              ? 1
+              : 0;
+          const bMatch =
+            b.artist.toLowerCase().includes(qNorm) || b.title.toLowerCase().includes(qNorm)
+              ? 1
+              : 0;
+          return bMatch - aMatch;
+        });
+
+        currentIndex = -1;
+        renderTracks();
+        statusMsg.textContent = tracks.length
+          ? `${tracks.length} risultati per "${query}"`
+          : `Nessun risultato trovato per "${query}".`;
+      } catch {
+        statusMsg.textContent = 'Errore durante la ricerca.';
+      }
+    }
+
     function updateMediaSession(track) {
       if (!('mediaSession' in navigator) || !track) return;
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
-        artist: track.author,
-        artwork: track.thumbnail ? [{ src: track.thumbnail, sizes: '480x480', type: 'image/jpeg' }] : []
+        artist: track.artist,
+        artwork: track.artwork ? [{ src: track.artwork, sizes: '480x480', type: 'image/jpeg' }] : []
       });
       navigator.mediaSession.setActionHandler('play', () => audio.play().catch(() => {}));
       navigator.mediaSession.setActionHandler('pause', () => audio.pause());
-      navigator.mediaSession.setActionHandler('previoustrack', () => playTrackAt(currentIndex - 1, true));
-      navigator.mediaSession.setActionHandler('nexttrack', () => playTrackAt(currentIndex + 1, true));
+      navigator.mediaSession.setActionHandler('previoustrack', () => playIndex(currentIndex - 1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => playIndex(currentIndex + 1));
     }
 
-    async function playTrackAt(index, allowAutoSkip = true) {
+    async function playIndex(idx) {
       if (!tracks.length) return;
-      if (index < 0) index = 0;
-      if (index >= tracks.length) return;
+      if (idx < 0) idx = 0;
+      if (idx >= tracks.length) return;
 
-      currentIndex = index;
+      currentIndex = idx;
       const track = tracks[currentIndex];
       renderTracks();
-      showNotice('');
-      nowPlaying.textContent = `Caricamento: ${track.title} - ${track.author}`;
 
-      const base = getBackendUrl();
-      const queryTitle = encodeURIComponent(`${track.author} ${track.title}`);
+      const host = apiHost || (await resolveHost());
+      const streamUrl = `${host}/v1/tracks/${encodeURIComponent(track.id)}/stream?app_name=${APP_NAME}`;
+
+      nowPlaying.textContent = `${track.title} - ${track.artist}`;
+      audio.src = streamUrl;
 
       try {
-        const res = await fetch(
-          `${base}/api/stream/${encodeURIComponent(track.id)}?title=${queryTitle}`
-        );
-        const data = await res.json();
-
-        if (!res.ok || !data.ok || !data.streamUrl) {
-          throw new Error(data.error || 'Flusso non disponibile');
-        }
-
-        const fullStreamUrl = data.streamUrl.startsWith('http')
-          ? data.streamUrl
-          : `${base}${data.streamUrl}`;
-
-        audio.src = fullStreamUrl;
         await audio.play();
-        nowPlaying.textContent = `${track.title} - ${track.author}`;
-        playPauseBtn.textContent = 'Pausa';
+        playBtn.textContent = 'Pausa';
         updateMediaSession(track);
-      } catch (err) {
-        if (allowAutoSkip && currentIndex + 1 < tracks.length) {
-          showNotice(`"${track.title}" non riproducibile, passo al brano successivo...`);
-          setTimeout(() => playTrackAt(currentIndex + 1, true), 350);
-        } else {
-          nowPlaying.textContent = 'Errore riproduzione';
-          playPauseBtn.textContent = 'Play';
-          showNotice(`Errore riproduzione: ${err.message}`);
+      } catch {
+        if (currentIndex + 1 < tracks.length) {
+          playIndex(currentIndex + 1);
         }
       }
     }
 
-    searchForm.addEventListener('submit', async (e) => {
+    searchForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const q = searchInput.value.trim();
       if (!q) return;
-
-      showNotice('');
-      searchBtn.disabled = true;
-      searchBtn.textContent = '...';
-
-      try {
-        const base = getBackendUrl();
-        const res = await fetch(`${base}/api/search?q=${encodeURIComponent(q)}`);
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || 'Errore nella ricerca');
-        }
-        tracks = Array.isArray(data.results) ? data.results : [];
-        currentIndex = -1;
-        renderTracks();
-        if (!tracks.length) {
-          showNotice('Nessun risultato trovato.');
-        }
-      } catch (err) {
-        showNotice(`Errore ricerca: ${err.message}`);
-      } finally {
-        searchBtn.disabled = false;
-        searchBtn.textContent = 'Cerca';
-      }
+      document.querySelectorAll('.genre-chip').forEach((c) => c.classList.remove('active'));
+      searchTracks(q);
     });
 
-    saveUrlBtn.addEventListener('click', () => {
-      setBackendUrl(backendUrlInput.value);
+    genreBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.genre-chip');
+      if (!btn) return;
+      document.querySelectorAll('.genre-chip').forEach((c) => c.classList.remove('active'));
+      btn.classList.add('active');
+      searchInput.value = '';
+      loadTrending(btn.dataset.genre || '');
     });
 
-    playPauseBtn.addEventListener('click', () => {
+    playBtn.addEventListener('click', () => {
       if (!audio.src && tracks.length) {
-        playTrackAt(0, true);
+        playIndex(0);
         return;
       }
-      if (audio.paused) {
-        audio.play().catch(() => {});
-      } else {
-        audio.pause();
-      }
+      if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
     });
 
     prevBtn.addEventListener('click', () => {
-      if (currentIndex > 0) {
-        playTrackAt(currentIndex - 1, true);
-      }
+      if (currentIndex > 0) playIndex(currentIndex - 1);
     });
 
     nextBtn.addEventListener('click', () => {
-      if (currentIndex + 1 < tracks.length) {
-        playTrackAt(currentIndex + 1, true);
-      }
+      if (currentIndex + 1 < tracks.length) playIndex(currentIndex + 1);
     });
 
     audio.addEventListener('play', () => {
-      playPauseBtn.textContent = 'Pausa';
+      playBtn.textContent = 'Pausa';
     });
 
     audio.addEventListener('pause', () => {
-      playPauseBtn.textContent = 'Play';
+      playBtn.textContent = 'Play';
     });
 
     audio.addEventListener('ended', () => {
-      if (currentIndex + 1 < tracks.length) {
-        playTrackAt(currentIndex + 1, true);
-      } else {
-        playPauseBtn.textContent = 'Play';
-      }
+      if (currentIndex + 1 < tracks.length) playIndex(currentIndex + 1);
     });
 
     audio.addEventListener('timeupdate', () => {
@@ -556,14 +552,10 @@
       isSeeking = false;
     });
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    backendUrlInput.value = getBackendUrl();
-    checkServerHealth();
+    (async () => {
+      await resolveHost();
+      await loadTrending('');
+    })();
   </script>
 </body>
 </html>
