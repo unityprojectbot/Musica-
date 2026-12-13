@@ -13,6 +13,12 @@ const streamCache = new Map();
 const SEARCH_TTL_MS = 10 * 60 * 1000;
 const STREAM_TTL_MS = 20 * 60 * 1000;
 
+const PIPED_INSTANCES = [
+  'https://pipedapi.kavin.rocks',
+  'https://api.piped.private.coffee',
+  'https://pipedapi.adminforge.de'
+];
+
 function runYtDlp(args, timeoutMs = 25000) {
   return new Promise((resolve, reject) => {
     const child = spawn('yt-dlp', args, {
@@ -150,6 +156,38 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
+async function resolveFromPiped(videoId) {
+  for (const baseUrl of PIPED_INSTANCES) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(`${baseUrl}/streams/${encodeURIComponent(videoId)}`, {
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+
+      if (!res.ok) continue;
+      const json = await res.json();
+      const audioStreams = Array.isArray(json.audioStreams) ? json.audioStreams : [];
+      if (!audioStreams.length) continue;
+
+      const sorted = [...audioStreams].sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+      const best = sorted.find((s) => s.url) || sorted[0];
+      if (best && best.url) {
+        return {
+          url: best.url,
+          mimeType: best.mimeType || 'audio/mp4',
+          title: json.title || '',
+          duration: Number(json.duration) || 0
+        };
+      }
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 async function resolveAudioUrl(videoId) {
   const cached = streamCache.get(videoId);
   if (cached && Date.now() - cached.ts < STREAM_TTL_MS) {
@@ -157,9 +195,10 @@ async function resolveAudioUrl(videoId) {
   }
 
   const clientAttempts = [
-    'youtube:player_client=android,tv_embedded',
-    'youtube:player_client=ios,web',
-    'youtube:player_client=mweb,web'
+    'youtube:player_client=tv_embedded',
+    'youtube:player_client=web_safari',
+    'youtube:player_client=mweb',
+    'youtube:player_client=ios'
   ];
 
   let lastError = null;
@@ -170,6 +209,8 @@ async function resolveAudioUrl(videoId) {
         '--dump-single-json',
         '--no-warnings',
         '--no-playlist',
+        '--js-runtimes',
+        'node',
         '--extractor-args',
         extractorArg,
         '-f',
@@ -195,6 +236,12 @@ async function resolveAudioUrl(videoId) {
     } catch (err) {
       lastError = err;
     }
+  }
+
+  const pipedData = await resolveFromPiped(videoId);
+  if (pipedData) {
+    streamCache.set(videoId, { ts: Date.now(), data: pipedData });
+    return pipedData;
   }
 
   throw lastError || new Error('Impossibile estrarre il flusso audio');
