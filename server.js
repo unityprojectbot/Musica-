@@ -17,7 +17,15 @@ const PIPED_INSTANCES = [
   'https://pipedapi.kavin.rocks',
   'https://api.piped.private.coffee',
   'https://pipedapi.adminforge.de',
-  'https://piped-api.lunar.icu'
+  'https://piped-api.lunar.icu',
+  'https://pipedapi.r4fo.com'
+];
+
+const INVIDIOUS_INSTANCES = [
+  'https://inv.nadeko.net',
+  'https://invidious.nerdvpn.de',
+  'https://yt.artemislena.eu',
+  'https://invidious.privacyredirect.com'
 ];
 
 function runYtDlp(args, timeoutMs = 25000) {
@@ -161,7 +169,7 @@ async function resolveFromPiped(videoId) {
   for (const baseUrl of PIPED_INSTANCES) {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+      const timer = setTimeout(() => controller.abort(), 7000);
       const res = await fetch(`${baseUrl}/streams/${encodeURIComponent(videoId)}`, {
         signal: controller.signal,
         headers: {
@@ -192,6 +200,46 @@ async function resolveFromPiped(videoId) {
   return null;
 }
 
+async function resolveFromInvidious(videoId) {
+  for (const baseUrl of INVIDIOUS_INSTANCES) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      const res = await fetch(`${baseUrl}/api/v1/videos/${encodeURIComponent(videoId)}`, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+      });
+      clearTimeout(timer);
+
+      if (!res.ok) continue;
+      const json = await res.json();
+      const adaptive = Array.isArray(json.adaptiveFormats) ? json.adaptiveFormats : [];
+      const audioOnly = adaptive.filter((f) =>
+        String(f.type || '').startsWith('audio/') && f.url
+      );
+      if (!audioOnly.length) continue;
+
+      const sorted = [...audioOnly].sort(
+        (a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0)
+      );
+      const best = sorted[0];
+      const mimeType = String(best.type || 'audio/mp4').split(';')[0].trim();
+
+      return {
+        url: best.url,
+        mimeType,
+        title: json.title || '',
+        duration: Number(json.lengthSeconds) || 0
+      };
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 async function resolveAudioUrl(videoId) {
   const cached = streamCache.get(videoId);
   if (cached && Date.now() - cached.ts < STREAM_TTL_MS) {
@@ -202,6 +250,12 @@ async function resolveAudioUrl(videoId) {
   if (pipedData) {
     streamCache.set(videoId, { ts: Date.now(), data: pipedData });
     return pipedData;
+  }
+
+  const invidiousData = await resolveFromInvidious(videoId);
+  if (invidiousData) {
+    streamCache.set(videoId, { ts: Date.now(), data: invidiousData });
+    return invidiousData;
   }
 
   const clientAttempts = [
@@ -245,7 +299,7 @@ async function resolveAudioUrl(videoId) {
     }
   }
 
-  throw lastError || new Error('Impossibile estrarre il flusso audio');
+  throw lastError || new Error('Impossibile estrarre il flusso audio da nessuna fonte');
 }
 
 app.get('/api/stream/:id', async (req, res) => {
